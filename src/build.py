@@ -16,7 +16,7 @@ def load(folder, keys):
         if os.path.exists(p):
             out[k] = 'data:image/jpeg;base64,' + base64.b64encode(open(p,'rb').read()).decode()
         for m in ('_a','_b'):   # 표정 그림이 있으면 함께 넣는다
-            q = os.path.join(S, folder, k + m + '.jpg')
+            q = os.path.join(ROOT, 'images', folder, k + m + '.jpg')
             if os.path.exists(q):
                 out[k+m] = 'data:image/jpeg;base64,' + base64.b64encode(open(q,'rb').read()).decode()
     return out
