@@ -346,7 +346,7 @@
   const img = k => (window.IMG && IMG[C.id] && IMG[C.id][k]) || null;
   // 표정: _a는 당황·반응 얼굴, _b는 무너진 얼굴(범인). 그림이 없으면 기본 초상.
   const MOODON = {kim:['i_jade','i_wrap','d_lie','i_shoes','n_shoes','n_cup','i_cup'], dolsoe:['i_jade'], yun:['n_sleeve','i_pouch','t_herb2'],
-    lee:['i_key','t_jung2'], kwak:['i_ledger','i_lastpage','n_hem','n_letter'], ma:['i_lastpage','i_ledger'], han:['i_lastpage'], owner:['n_water','t_boy']};
+    lee:['i_key','t_jung2'], manbok:['i_key','n_hook','i_brush'], kwak:['i_ledger','i_lastpage','n_hem','n_letter'], ma:['i_lastpage','i_ledger'], han:['i_lastpage'], owner:['n_water','t_boy']};
   const moodImg = (id,m) => img(id+'_'+m) || img(id);
   function setTalkPic(p, m){
     const im = m ? moodImg(p.id,m) : img(p.id);
