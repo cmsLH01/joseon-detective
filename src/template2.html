@@ -81,6 +81,7 @@
 .ideas b{color:var(--seal); font-family:var(--display); font-weight:400; font-size:18px}
 .ideas .btn{text-align:left; white-space:normal}
 #accuse,#verdict,.cf{scroll-margin-top:96px}
+.vface{display:block; width:160px; max-width:40%; border-radius:3px; border:1px solid var(--rule); margin:12px 0}
 .cf{border:1px solid var(--rule); border-radius:3px; padding:16px; background:var(--sheet)}
 .cf-top{display:flex; gap:14px; align-items:center}
 .cf-top img{width:84px; height:84px; object-fit:cover; border-radius:3px; border:1px solid var(--rule)}
@@ -343,6 +344,14 @@
   const isOpen = i => { if(i===0) return true; const st=readState(CASES[i]); return isSolved(CASES[i-1]) || st.visited.length>0 || st.talked.length>0; };
   const save = ()=>{ if(!C) return; try{ localStorage.setItem(C.key, JSON.stringify(S)); }catch(e){} };
   const img = k => (window.IMG && IMG[C.id] && IMG[C.id][k]) || null;
+  // 표정: _a는 당황·반응 얼굴, _b는 무너진 얼굴(범인). 그림이 없으면 기본 초상.
+  const MOODON = {kim:['i_jade','i_wrap','d_lie','i_shoes','n_shoes','n_cup','i_cup'], dolsoe:['i_jade'], yun:['n_sleeve','i_pouch','t_herb2'],
+    lee:['i_key','t_jung2'], kwak:['i_ledger','i_lastpage','n_hem','n_letter'], ma:['i_lastpage','i_ledger'], han:['i_lastpage'], owner:['n_water','t_boy']};
+  const moodImg = (id,m) => img(id+'_'+m) || img(id);
+  function setTalkPic(p, m){
+    const im = m ? moodImg(p.id,m) : img(p.id);
+    $('tPic').innerHTML = im ? '<img src="'+im+'" alt="'+p.name+' 초상" style="width:100%;border-radius:3px;border:1px solid var(--rule)">' : '<div class="portrait-ph">'+p.name.slice(0,1)+'</div>';
+  }
   const isClue = s => !!(s.give && s.give.length) || (s.take||[]).some(i=>!E[i].junk);
   const label = id => id.startsWith('d_') ? DEDS[id].name : (E[id].name || E[id].text);
   const short = s => s.length>22 ? s.slice(0,21)+'…' : s;
@@ -560,8 +569,7 @@
   function openTalk(p){
     who=p; retFocus=document.activeElement;
     $('tTitle').textContent=p.name; $('tSub').textContent=p.sub;
-    const im=img(p.id);
-    $('tPic').innerHTML = im ? '<img src="'+im+'" alt="'+p.name+' 초상" style="width:100%;border-radius:3px;border:1px solid var(--rule)">' : '<div class="portrait-ph">'+p.name.slice(0,1)+'</div>';
+    setTalkPic(p);
     $('tSay').innerHTML = S.talked.includes(p.id) ? '<p class="aside">무엇을 물어볼까?</p>' : '<p>'+tm(p.line)+'</p>'+firstTalk(p);
     $('tShow').hidden=true;
     $('talkScene').hidden=false; document.body.style.overflow='hidden'; $('tExit').focus();
@@ -580,6 +588,7 @@
   $('tChips').addEventListener('click',e=>{
     const b=e.target.closest('[data-id]'); if(!b) return;
     const id=b.dataset.id; let r=who.show[id], extra='';
+    setTalkPic(who, (r && (typeof r==='object' || (MOODON[who.id]||[]).includes(id))) ? 'a' : null);
     if(r && typeof r==='object'){
       if(r.flag && !S.flags[r.flag]){ S.flags[r.flag]=true; if(r.hint) extra+='<p class="aside" style="color:var(--seal)">'+r.hint+'</p>'; }
       if(r.give && gain([r.give]).length) extra+='<p class="aside" style="color:var(--seal)">수첩에 진술을 적었다.</p>';
@@ -612,7 +621,7 @@
       $('submitBtn').textContent='대질 시작'; $('submitBtn').hidden=false; $('submitBtn').disabled=!S.q.q1;
       return;
     }
-    const p=PEOPLE.find(x=>x.id===S.q.q1), r=cf.rounds[S.cf.round], left=HEARTS-S.cf.miss, im=img(p.id);
+    const p=PEOPLE.find(x=>x.id===S.q.q1), r=cf.rounds[S.cf.round], left=HEARTS-S.cf.miss, im=S.cf.cleared>0?moodImg(p.id,'a'):img(p.id);
     const chip=i=>'<button class="chip'+(i.startsWith('i_')?' it':'')+'" type="button" data-cf="'+i+'">'+short(label(i))+'</button>';
     const its=S.have.filter(i=>i.startsWith('i_')), nts=S.have.filter(i=>!i.startsWith('i_'));
     $('qs').innerHTML='<div class="cf"><div class="cf-top">'+(im?'<img src="'+im+'" alt="">':'')+'<div><b style="font-size:20px">'+p.name+'</b>'
@@ -663,7 +672,9 @@
     const j=judgeV(C,S), ok=j.title!=='오판', nx=CASES[CASES.indexOf(C)+1];
     if(ok) markSolved(C);
     const li=(ok,t)=>'<li class="'+(ok?'o':'x')+'">'+(ok?'○':'×')+' '+t+'</li>';
+    const cfx=CONFRONT[C.id], down = ok && S.cf ? (img(cfx.culprit+'_'+((S.cf.cleared||0)>=cfx.rounds.length?'b':'a'))) : null;
     v.innerHTML='<div class="seal" aria-hidden="true">'+j.seal+'</div><div class="head"><h2>'+j.title+'</h2><p>'+j.lead+'</p></div>'
+      +(down?'<img class="vface" src="'+down+'" alt="">':'')
       +'<ul class="score">'+j.rows.map(r=>li(r[0],r[1])).join('')+'<li>세운 추리 '+S.deds.length+'개</li></ul>'
       +'<h2 style="font-size:22px">사건의 전말</h2>'+C.truth.map(p=>'<p>'+tm(p)+'</p>').join('')
       +(ok ? (C.epilogue?'<h2 style="font-size:22px">그 뒤의 일</h2>':'')+(C.epilogue||[]).map(p=>'<p>'+tm(p)+'</p>').join('')
