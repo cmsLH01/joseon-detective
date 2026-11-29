@@ -73,6 +73,23 @@
 .endings .row{flex-wrap:wrap}
 .endings .locked-note{font-size:14px; color:var(--faint); margin:8px 0 0}
 .ending-pic{aspect-ratio:3/2; background:center/cover no-repeat; border-radius:3px; margin:12px 0; max-width:640px}
+.card .badge{display:inline-block; margin-left:6px; padding:1px 7px; border-radius:10px; background:var(--seal); color:#fff; font-size:12px; vertical-align:middle}
+.card .badge.soft{background:var(--indigo)}
+.chip.hot{border-color:var(--seal); box-shadow:inset 0 0 0 1px var(--seal)}
+.chip.hot::before{content:"● "; color:var(--seal)}
+.ideas{border:1px solid var(--seal); border-radius:3px; padding:10px 12px; margin:10px 0 4px; background:var(--sheet); display:flex; flex-direction:column; gap:8px; align-items:flex-start}
+.ideas b{color:var(--seal); font-family:var(--display); font-weight:400; font-size:18px}
+.ideas .btn{text-align:left; white-space:normal}
+#accuse,#verdict,.cf{scroll-margin-top:96px}
+.cf{border:1px solid var(--rule); border-radius:3px; padding:16px; background:var(--sheet)}
+.cf-top{display:flex; gap:14px; align-items:center}
+.cf-top img{width:84px; height:84px; object-fit:cover; border-radius:3px; border:1px solid var(--rule)}
+.hearts{color:var(--seal); font-size:18px; letter-spacing:2px}
+.cf-step{color:var(--faint); font-size:14px}
+.cf-say{font-family:var(--display); font-size:21px; line-height:1.6; margin:14px 0 6px}
+.cf-last{border-left:3px solid var(--indigo); padding:4px 10px; margin:12px 0 0; color:var(--faint)}
+.cf-last.bad{border-color:var(--seal); color:var(--seal)}
+.cf h4{margin:14px 0 6px; font-size:15px; color:var(--faint); font-weight:400}
 .lobby-note{max-width:64ch; margin:10px 0 0; font-size:15px; color:var(--faint)}
 .case.locked{cursor:default}
 .case.locked .pic{filter:grayscale(1) brightness(.8)}
@@ -125,10 +142,10 @@
       <aside class="rules"><details id="rulesBox" open>
         <summary><h3 style="display:inline">수사하는 법</h3></summary>
         <ol>
-          <li>현장 그림에서 수상한 곳을 눌러 보세요. 보고 들은 것은 수첩에 적히고, 물건은 소지품에 넣을지 직접 고릅니다. 쓸모없는 물건도 섞여 있어요.</li>
-          <li>사람에게 이야기를 듣고, 모은 것을 보여 주면 새 이야기가 나옵니다. 현장 속 사람에게 다시 말을 걸면 새 이야기가 나오기도 해요.</li>
-          <li>수첩과 소지품에서 두 가지를 골라 <b>맞춰보기</b>를 하면 추리가 생깁니다.</li>
-          <li>범인을 지목할 때는 추리로만 근거를 댈 수 있어요. 횟수 제한은 없습니다.</li>
+          <li>현장 그림에서 수상한 곳을 눌러 보세요. 보고 들은 것은 수첩에, 쓸 만한 물건은 소지품에 저절로 들어갑니다.</li>
+          <li>사람에게 이야기를 듣고, 모은 것을 보여 주면 새 이야기가 나옵니다. <b>할 말이 있는 듯</b> 표시가 붙은 사람에게는 보여 줄 것이 있어요.</li>
+          <li>두 가지가 이어지면 수첩에 <b>떠오르는 생각</b>이 뜹니다. 누르면 추리가 됩니다. 직접 두 가지를 골라 맞춰볼 수도 있어요.</li>
+          <li>범인을 지목하면 <b>대질</b>이 시작됩니다. 범인의 거짓말 세 가지를 증거로 무너뜨리세요. 헛짚어도 되는 건 두 번까지예요.</li>
         </ol>
         <h3 style="margin-top:12px">옛 시각</h3>
         <p style="margin:0">술시는 저녁 7~9시, 해시는 밤 9~11시, 자시는 밤 11시~새벽 1시입니다.</p>
@@ -150,6 +167,7 @@
         <h3>단서와 진술</h3>
         <ul class="notes" id="notes"></ul>
         <p class="empty" id="notesEmpty">아직 적은 것이 없습니다.</p>
+        <div id="ideas"></div>
         <h3>추리</h3>
         <ul class="notes" id="deds"></ul>
         <p class="empty" id="dedsEmpty">두 가지를 골라 맞춰 보면 추리가 여기에 적힙니다.</p>
@@ -310,16 +328,17 @@
 /*CASE4*/
 
   const CASES = [CASE1, CASE2, CASE3, CASE4];
+/*CONFRONT*/
 
   // ---------- 공통 상태 ----------
   const $ = id => document.getElementById(id);
-  const blank = ()=>({have:[], deds:[], found:[], looked:[], visited:[], flags:{}, talked:[], q:{}, done:false});
+  const blank = ()=>({have:[], deds:[], found:[], looked:[], visited:[], flags:{}, talked:[], q:{}, cf:null, done:false});
   const readState = c => { let s=blank(); try{ const d=JSON.parse(localStorage.getItem(c.key)); if(d && Array.isArray(d.have)) s=Object.assign(blank(), d); }catch(e){} return s; };
   let C=null, E={}, DEDS={}, PLACES=[], PEOPLE=[], PAIR={}, S=blank();
   let sel=[], lookId=null;
   const SOLVED='jd-solved';
   const readSolved = ()=>{ try{ const a=JSON.parse(localStorage.getItem(SOLVED)); return Array.isArray(a)?a:[]; }catch(e){ return []; } };
-  const isSolved = c => { if(readSolved().includes(c.id)) return true; const st=readState(c); return !!st.done && c.judge(st).title!=='오판'; };
+  const isSolved = c => { if(readSolved().includes(c.id)) return true; const st=readState(c); return !!st.done && judgeV(c,st).title!=='오판'; };
   const markSolved = c => { const a=readSolved(); if(!a.includes(c.id)){ a.push(c.id); try{ localStorage.setItem(SOLVED, JSON.stringify(a)); }catch(e){} } };
   const isOpen = i => { if(i===0) return true; const st=readState(CASES[i]); return isSolved(CASES[i-1]) || st.visited.length>0 || st.talked.length>0; };
   const save = ()=>{ if(!C) return; try{ localStorage.setItem(C.key, JSON.stringify(S)); }catch(e){} };
@@ -387,12 +406,31 @@
       const im=img(p.id);
       const b=document.createElement('button'); b.className='card'; b.type='button'; b.id='c-'+p.id;
       b.innerHTML=(im?'<div class="pic" style="background-image:url('+im+')"></div>':'<div class="pic ph" style="aspect-ratio:1">'+p.name+'</div>')
-        +'<div class="cap"><span>'+p.name+'</span><small>'+p.sub+'</small></div>';
+        +'<div class="cap"><span>'+p.name+(!S.talked.includes(p.id)?'<span class="badge soft">처음</span>':hasNew(p)?'<span class="badge">할 말이 있는 듯</span>':'')+'</span><small>'+p.sub+'</small></div>';
       b.addEventListener('click',()=>openTalk(p));
       $('people').appendChild(b);
     }
   }
+  const held = id => S.have.includes(id) || S.deds.includes(id);
+  const freshShow = (p,id) => { const r=p.show[id]; return !!(r && typeof r==='object' && ((r.give && !S.have.includes(r.give)) || (r.flag && !S.flags[r.flag]))); };
+  const hasNew = p => Object.keys(p.show).some(id => held(id) && freshShow(p,id));
+  function ideas(){
+    const out=[];
+    for(const [d,v] of Object.entries(DEDS)){ if(S.deds.includes(d)) continue;
+      const pr=v.pairs.find(([a,b])=>held(a)&&held(b)); if(pr) out.push([d,pr[0],pr[1]]); }
+    return out;
+  }
+  function renderIdeas(){
+    const ids=ideas();
+    $('ideas').innerHTML = ids.length ? '<div class="ideas"><b>떠오르는 생각 '+ids.length+'</b>'+ids.map(([d,a,b])=>'<button class="btn small" type="button" data-idea="'+d+'">「'+short(label(a))+'」 ＋ 「'+short(label(b))+'」</button>').join('')+'</div>' : '';
+  }
+  $('ideas').addEventListener('click',e=>{
+    const b=e.target.closest('[data-idea]'); if(!b) return;
+    const d=b.dataset.idea; if(!S.deds.includes(d)){ S.deds.push(d); save(); toast('새 추리', tm(DEDS[d].text)); }
+    renderAll();
+  });
   function renderDesk(){
+    renderIdeas();
     const notes=S.have.filter(i=>!i.startsWith('i_'));
     $('notes').innerHTML=notes.map(i=>'<li><button class="note'+(sel.includes(i)?' sel':'')+'" data-id="'+i+'"><span class="kind">'+E[i].kind+'</span>'+tm(E[i].text)+'</button></li>').join('');
     $('notesEmpty').hidden=notes.length>0;
@@ -496,8 +534,10 @@
     let give=[...(s.give||[])]; if(late) give.push(...s.after.give);
     let extra='';
     if(give.length){ const fresh=gain(give); extra = fresh.length ? '<p class="new">수첩에 적었다.</p>' : '<p class="old">이미 수첩에 적은 내용이다.</p>'; }
+    const got=gain((s.take||[]).filter(i=>!E[i].junk));
+    if(got.length){ lookId=got[got.length-1]; extra+='<p class="new">소지품에 넣었다: '+got.map(i=>E[i].name).join(', ')+'</p>'; }
     save(); renderAll();
-    $('say').innerHTML='<p><b>'+s.label+'</b>'+tm(late ? s.after.text : s.text)+'</p>'+extra+'<div class="takes" id="takes">'+takeHtml(s)+'</div>';
+    $('say').innerHTML='<p><b>'+s.label+'</b>'+tm(late ? s.after.text : s.text)+'</p>'+extra;
   }
   function takeHtml(s){
     return (s.take||[]).map(i=>{ const has=S.have.includes(i);
@@ -534,7 +574,7 @@
   $('tAsk').addEventListener('click',()=>{ $('tSay').innerHTML='<p>'+tm(who.line)+'</p>'+firstTalk(who); });
   $('tShowBtn').addEventListener('click',()=>{
     const list=[...S.have.filter(i=>i.startsWith('i_')), ...S.have.filter(i=>!i.startsWith('i_')), ...S.deds];
-    $('tChips').innerHTML=list.length ? list.map(i=>'<button class="chip'+(i.startsWith('i_')?' it':'')+'" data-id="'+i+'">'+short(label(i))+'</button>').join('') : '<p class="empty">보여 줄 것이 아직 없습니다.</p>';
+    $('tChips').innerHTML=list.length ? list.map(i=>'<button class="chip'+(i.startsWith('i_')?' it':'')+(freshShow(who,i)?' hot':'')+'" data-id="'+i+'">'+short(label(i))+'</button>').join('') : '<p class="empty">보여 줄 것이 아직 없습니다.</p>';
     $('tShow').hidden=!$('tShow').hidden;
   });
   $('tChips').addEventListener('click',e=>{
@@ -565,14 +605,42 @@
     }
   }
   function renderAccuse(){
-    $('qs').innerHTML=C.Q.map(q=>'<div class="q"><h3>'+q.title+'</h3>'+(q.type==='ded'?'<p class="hint">추리 중에서 고르세요.</p>':q.type==='item'?'<p class="hint">소지품 중에서 고르세요.</p>':'')+'<div class="opts" id="'+q.key+'"></div></div>').join('');
-    for(const q of C.Q){
-      if(q.type==='who') opts($(q.key), PEOPLE.filter(p=>!p.ally).map(p=>({id:p.id, name:p.name+' ('+p.sub+')', img:img(p.id)})), q.key, '');
-      else if(q.type==='ded') opts($(q.key), S.deds.map(d=>({id:d, name:DEDS[d].name})), q.key, '아직 세운 추리가 없습니다.');
-      else opts($(q.key), S.have.filter(i=>i.startsWith('i_')).map(i=>({id:i, name:E[i].name})), q.key, '소지품이 없습니다.');
+    const cf=CONFRONT[C.id];
+    if(!S.cf){
+      $('qs').innerHTML='<div class="q"><h3>범인은 누구인가?</h3><p class="hint">고른 사람을 세워 놓고 대질합니다. 거짓말 세 가지를 증거로 무너뜨려야 합니다. 신용은 '+HEARTS+'번, 헛짚을 때마다 하나씩 줄어요.</p><div class="opts" id="q1"></div></div>';
+      opts($('q1'), PEOPLE.filter(p=>!p.ally).map(p=>({id:p.id, name:p.name+' ('+p.sub+')', img:img(p.id)})), 'q1', '');
+      $('submitBtn').textContent='대질 시작'; $('submitBtn').hidden=false; $('submitBtn').disabled=!S.q.q1;
+      return;
     }
-    $('submitBtn').disabled=!C.Q.every(q=>S.q[q.key]);
+    const p=PEOPLE.find(x=>x.id===S.q.q1), r=cf.rounds[S.cf.round], left=HEARTS-S.cf.miss, im=img(p.id);
+    const chip=i=>'<button class="chip'+(i.startsWith('i_')?' it':'')+'" type="button" data-cf="'+i+'">'+short(label(i))+'</button>';
+    const its=S.have.filter(i=>i.startsWith('i_')), nts=S.have.filter(i=>!i.startsWith('i_'));
+    $('qs').innerHTML='<div class="cf"><div class="cf-top">'+(im?'<img src="'+im+'" alt="">':'')+'<div><b style="font-size:20px">'+p.name+'</b>'
+      +'<div class="hearts" aria-label="남은 신용 '+left+'">신용 '+'●'.repeat(left)+'○'.repeat(S.cf.miss)+'</div>'
+      +'<div class="cf-step">'+(S.cf.round+1)+' / '+cf.rounds.length+' · '+r.label+'</div></div></div>'
+      +(S.cf.last?'<p class="cf-last'+(S.cf.bad?' bad':'')+'">'+tm(S.cf.last)+'</p>':'')
+      +'<p class="cf-say">'+tm(r.say)+'</p><p class="hint">이 말을 무너뜨릴 것을 내미세요.</p>'
+      +(S.deds.length?'<h4>추리</h4><div class="chips">'+S.deds.map(chip).join('')+'</div>':'')
+      +(its.length?'<h4>소지품</h4><div class="chips">'+its.map(chip).join('')+'</div>':'')
+      +(nts.length?'<h4>수첩</h4><div class="chips">'+nts.map(chip).join('')+'</div>':'')+'</div>';
+    $('submitBtn').hidden=true;
   }
+  function finishCase(){
+    S.done=true; save(); if(judgeV(C,S).title!=='오판') markSolved(C);
+    $('accuse').hidden=true; renderAll(); $('verdict').scrollIntoView({behavior:'smooth'});
+  }
+  $('qs').addEventListener('click',e=>{
+    const b=e.target.closest('[data-cf]'); if(!b || !S.cf) return;
+    const cf=CONFRONT[C.id], r=cf.rounds[S.cf.round];
+    if(r.accept.includes(b.dataset.cf)){
+      S.cf.cleared++; S.cf.round++; S.cf.last=r.ok; S.cf.bad=false;
+      if(S.cf.round>=cf.rounds.length){ save(); toast('대질 끝', tm(r.ok)); finishCase(); return; }
+    } else {
+      S.cf.miss++; S.cf.bad=true; S.cf.last=cf.wrong+' 신용이 하나 줄었다.';
+      if(S.cf.miss>=HEARTS){ save(); toast('대질 실패', '신용을 모두 잃었다. 범인이 버티기 시작한다.', true); finishCase(); return; }
+    }
+    save(); renderAccuse(); $('accuse').scrollIntoView({behavior:'smooth', block:'start'});
+  });
   function endingHtml(){
     const en=C.endings, ch=S.ending, ob=(window.IMG&&IMG.c4&&IMG.c4.office)||null;
     let h='<div class="endings" id="endingBox"><h2 style="font-size:22px;margin-top:0">마지막 장</h2>';
@@ -592,7 +660,7 @@
   function renderVerdict(){
     const v=$('verdict');
     if(!S.done){ v.hidden=true; return; }
-    const j=C.judge(S), ok=j.title!=='오판', nx=CASES[CASES.indexOf(C)+1];
+    const j=judgeV(C,S), ok=j.title!=='오판', nx=CASES[CASES.indexOf(C)+1];
     if(ok) markSolved(C);
     const li=(ok,t)=>'<li class="'+(ok?'o':'x')+'">'+(ok?'○':'×')+' '+t+'</li>';
     v.innerHTML='<div class="seal" aria-hidden="true">'+j.seal+'</div><div class="head"><h2>'+j.title+'</h2><p>'+j.lead+'</p></div>'
@@ -608,15 +676,20 @@
     for(const k of ['light','shadow']){ const b=$('end-'+k); if(b) b.addEventListener('click',()=>{ S.ending=k; save(); renderVerdict(); $('endingBox').scrollIntoView({behavior:'smooth'}); }); }
     if($('reEnd')) $('reEnd').addEventListener('click',()=>{ delete S.ending; save(); renderVerdict(); $('endingBox').scrollIntoView({behavior:'smooth'}); });
     if($('nextBtn')) $('nextBtn').addEventListener('click',()=>{ $('toast').hidden=true; openCase(nx); });
-    $('restartBtn').addEventListener('click',()=>{ S=blank(); sel=[]; lookId=null; save(); $('accuse').hidden=true; renderAll(); scrollTo({top:0,behavior:'smooth'}); });
+    $('restartBtn').addEventListener('click',()=>{ $('submitBtn').hidden=false; S=blank(); sel=[]; lookId=null; save(); $('accuse').hidden=true; renderAll(); scrollTo({top:0,behavior:'smooth'}); });
     $('toLobby').addEventListener('click',()=>$('lobbyBtn').click());
   }
   $('accuseBtn').addEventListener('click',()=>{ $('accuse').hidden=false; renderAccuse(); $('accuse').scrollIntoView({behavior:'smooth'}); });
   $('backBtn').addEventListener('click',()=>{ $('accuse').hidden=true; scrollTo({top:0,behavior:'smooth'}); });
-  $('submitBtn').addEventListener('click',()=>{ S.done=true; save(); if(C.judge(S).title!=='오판') markSolved(C); $('accuse').hidden=true; renderAll(); $('verdict').scrollIntoView({behavior:'smooth'}); });
+  $('submitBtn').addEventListener('click',()=>{
+    if(!S.q.q1) return;
+    S.cf={round:0, miss:0, cleared:0, last:'', bad:false}; save();
+    if(S.q.q1!==CONFRONT[C.id].culprit){ toast('수사가 엇나갔다', '상대는 차분히 알리바이를 댄다. 이 사람은 범인이 아니었다.', true); finishCase(); return; }
+    renderAccuse(); $('accuse').scrollIntoView({behavior:'smooth'});
+  });
 
   try{ if(innerWidth<700) $('rulesBox').open=false; }catch(e){}
   renderLobby();
-  window.__jd = {S:()=>S, C:()=>C, PAIR:()=>PAIR, CASES, open:id=>openCase(CASES.find(c=>c.id===id))};
+  window.__jd = {S:()=>S, C:()=>C, PAIR:()=>PAIR, CASES, CF:CONFRONT, open:id=>openCase(CASES.find(c=>c.id===id))};
 })();
 </script>
