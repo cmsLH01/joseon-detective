@@ -9,7 +9,6 @@
     i_knife:'<path class="w" d="M8 40 L30 14 L36 10 L34 18 L12 42 Z"/><path class="k" d="M8 40 L4 44 L8 46 L12 42 Z"/>',
     i_ledger:'<rect class="s" x="9" y="7" width="30" height="35" rx="2"/><path d="M14 7 V42"/><path class="r" d="M22 20 h10 M22 26 h10" style="stroke:#b03a2e"/><circle class="r" cx="27" cy="34" r="3"/>',
     i_lastpage:'<path class="p" d="M10 10 H36 L38 14 L35 18 L38 22 L35 26 L38 30 L36 38 H10 Z"/><path class="g" d="M15 16 H29 M15 22 H29"/><path class="r" d="M18 30 q4 -6 8 0 q-4 4 -8 0" />',
-    i_abacus:'<rect class="w" x="6" y="12" width="36" height="24" rx="2"/><path d="M6 20 H42"/><path class="g" d="M12 12 V36 M20 12 V36 M28 12 V36 M36 12 V36"/>'
   });
   const CASE4 = (function(){
   const E = {
@@ -22,7 +21,6 @@
     i_knife:{kind:'곽 집사 방', name:'작은 칼', text:'곽 집사 서안 위 검은 함 속의 작은 칼. 날에 붉은 실 보풀이 붙어 있다.'},
     i_ledger:{kind:'곽 집사 방', name:'흑묵당 장부', text:'개어 둔 이불 사이에서 나온 두툼한 장부. 종로 사람들의 빚과 뇌물이 빼곡하다. 맨 마지막 장만 뜯겨 나갔다.'},
     i_lastpage:{kind:'곽 집사 방', name:'장부 마지막 장', text:'붉은 주머니 속에서 나온 종이. 장부에서 뜯겨 나간 마지막 장이다. "3년 전 겨울, 포도청 수사 무마. 학 인장 댁에 은 천 냥." 받은 사람 이름 대신 학 모양 인장이 찍혀 있다.'},
-    i_abacus:{kind:'앞방', name:'주판', text:'계산대 위의 주판.', junk:true},
 
     n_tag:{kind:'앞방', text:'전당물 선반에 꼬리표만 남은 빈칸이 있다. 다른 꼬리표엔 붉은 매듭이 찍혀 있는데, 이 꼬리표에만 학 한 마리가 찍혀 있다.'},
     n_water:{kind:'앞방', text:'문지방에서 안쪽으로 눈 녹은 발자국이 이어진다. 앞방을 드나드는 점원과 일꾼들은 짚신을 신는데, 이건 굽 낮은 가죽신 자국이다.'},
@@ -78,7 +76,7 @@
       {id:'boy', label:'점원 아이', r:[510,400,250,250], give:['t_boy'],
         text:'"어젯밤 술시 끝부터 첫눈이 오다가 해시 끝에 그쳤어요. 눈이 그치니까 곽 집사님이 뒷마당 좀 살피고 오신다며 나가셨다가 한참 뒤에 들어오셨고요. 그 뒤에 세책점 아저씨가 앞문으로 들어와서 집사님 방 쪽으로 갔어요. 자시쯤이었어요. 저는 졸려서 그다음은 몰라요."',
         after:{flag:'tag', give:['t_boy2'], text:'"학 꼬리표요? 그건 어제 낮에 영감마님이 손수 꺼내 가셨어요. 북악 아래 큰 댁에 갖다 드린다고요. 그 댁 물건엔 늘 학을 찍어요."'}},
-      {id:'counter', label:'계산대', r:[330,660,660,280], take:['i_abacus'], text:'긴 계산대 위에 주판. 오늘은 손님을 받지 않았다.'},
+      {id:'counter', label:'계산대', r:[330,660,660,280], text:'긴 계산대 위에 주판. 오늘은 손님을 받지 않았다.'},
       {id:'scale', label:'저울', r:[760,500,220,160], text:'은을 다는 작은 저울. 접시가 비어 있다.'},
       {id:'cabinet', label:'꽃병과 장', r:[350,380,150,260], text:'매화 꽂은 꽃병과 작은 장. 장 안엔 빈 꼬리표 묶음뿐이다.'},
       {id:'scroll', label:'족자', r:[920,90,170,370], text:'산수화 족자. 뒤에 아무것도 없다.'},
@@ -194,26 +192,6 @@
       '장부와 얽힌 사람은 셋. 30년을 마 노인 곁에서 일한 곽 집사, 흑묵당과 돈 문제로 다퉈 온 투전판 여주인 월향, 흑묵당 심부름꾼 세책점 주인. 그리고 의뢰인 마 노인 자신도 믿을 수 없습니다. 점원 아이는 앞방에, 한 종사관은 몰래 사무소를 돕습니다.'
     ],
     E, DEDS, PLACES, PEOPLE,
-    Q:[
-      {key:'q1', type:'who', title:'장부를 훔친 사람은 누구인가?'},
-      {key:'q2', type:'ded', title:'금고 궤는 어떻게 열렸나?'},
-      {key:'q3', type:'ded', title:'범인이 꾸며 놓은 흔적은?'},
-      {key:'q4', type:'ded', title:'범인의 거짓말을 드러낸 증거는?'},
-      {key:'q5', type:'ded', title:'왜 그랬나?'},
-      {key:'q6', type:'item', title:'되찾은 것은?'}
-    ],
-    judge(S){
-      const q=S.q;
-      const r={who:q.q1==='kwak', how:['d_keypath','d_inside'].includes(q.q2), fake:['d_fakeprints','d_planted','d_pipefrom'].includes(q.q3), lie:q.q4==='d_lie4', why:q.q5==='d_motive4', item:['i_ledger','i_lastpage'].includes(q.q6), bonus:S.deds.includes('d_deal')};
-      const core=[r.how,r.fake,r.lie,r.why].filter(Boolean).length;
-      let v;
-      if(!r.who) v={title:'오판', seal:'誤<br>判', lead:'엉뚱한 사람이 흑묵당 사람들에게 끌려갔습니다. 그사이 장부 마지막 장은 북악 아래 큰 댁으로 사라졌고, 마 노인은 웃으며 사무소를 떠났습니다.'};
-      else if(core===4 && r.item && r.bonus) v={title:'명탐정', seal:'名<br>探', lead:'되밟은 발자국, 불붙인 적 없는 담뱃대, 젖은 두루마기 단. 곽 집사는 이불 속 장부와 붉은 주머니 앞에서 무너졌습니다. 이제 장부는 "나"의 손에 있습니다.'};
-      else if(core>=3 && r.item) v={title:'해결', seal:'解<br>決', lead:'곽 집사는 결국 자백했고 장부도 되찾았습니다. 다만 몇 가지 근거가 빈약해 마 노인이 의심의 눈초리를 거두지 않습니다.'};
-      else v={title:'반쯤 맞힘', seal:'未<br>結', lead:'범인은 맞혔지만 근거가 모자라 곽 집사가 끝까지 입을 다뭅니다.'};
-      v.rows=[[r.who,'범인'],[r.how,'금고를 연 방법'],[r.fake,'꾸며 놓은 흔적'],[r.lie,'거짓말을 드러낸 증거'],[r.why,'동기'],[r.item,'장부 회수'],[r.bonus,'마지막 장의 흥정']];
-      return v;
-    },
     truth:[
       '곽 집사는 30년을 마 노인 곁에서 일했습니다. 그런데 아들이 월향의 투전판에서 빚을 지자, 마 노인은 그믐까지 갚지 못하면 아들을 평안도 광산에 팔겠다는 서찰을 보냈습니다. 곽 집사가 기댈 것은 장부 하나뿐이었습니다.',
       '어제 술시, 곽 집사는 아들 빚을 미뤄 달라 사정하러 투전판에 갔다가 걸이에서 월향의 담뱃대를 몰래 챙겼습니다. 해시, 마 노인이 잠들자 그는 허리의 열쇠로 금고방 열쇠함을 열고 여벌 열쇠로 궤를 열었습니다. 30년 드나든 방이라 불을 켤 필요도 없었지요. 장부 끈은 자기 칼로 잘랐습니다.',

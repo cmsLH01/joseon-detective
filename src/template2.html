@@ -82,6 +82,20 @@
 .ideas .btn{text-align:left; white-space:normal}
 #accuse,#verdict,.cf{scroll-margin-top:96px}
 .vface{display:block; width:160px; max-width:40%; border-radius:3px; border:1px solid var(--rule); margin:12px 0}
+.prog{display:flex; align-items:center; gap:12px; margin:6px 0 4px; font-size:15px; color:var(--faint)}
+.prog .bar{flex:1; height:8px; background:var(--rule); border-radius:4px; overflow:hidden; min-width:0}
+.prog .bar i{display:block; height:100%; width:0; background:var(--seal); transition:width .6s ease}
+.prog em{font-style:normal; color:var(--ink); white-space:nowrap}
+.ideas p{margin:0; font-size:15px}
+details.more summary{cursor:pointer; color:var(--faint); margin:14px 0 6px}
+.stampfx{position:absolute; left:50%; top:38%; transform:translate(-50%,-50%) rotate(-8deg); border:4px solid var(--seal); color:var(--seal); background:rgba(255,250,240,.92); padding:10px 22px; font-family:var(--display); font-size:28px; line-height:1.25; white-space:nowrap; text-align:center; border-radius:6px; pointer-events:none; animation:stampIn .5s cubic-bezier(.2,1.6,.4,1) both, stampOut .4s ease 1.6s forwards}
+@keyframes stampIn{from{opacity:0; transform:translate(-50%,-50%) rotate(-8deg) scale(2.2)} to{opacity:1; transform:translate(-50%,-50%) rotate(-8deg) scale(1)}}
+@keyframes stampOut{to{opacity:0}}
+@keyframes shake{0%,100%{transform:translateX(0)} 20%{transform:translateX(-10px)} 40%{transform:translateX(9px)} 60%{transform:translateX(-6px)} 80%{transform:translateX(4px)}}
+.cf.fx-hit{animation:shake .45s ease}
+.cf.fx-miss{animation:shake .35s ease; box-shadow:0 0 0 3px var(--seal)}
+@media (prefers-reduced-motion:reduce){.cf.fx-hit,.cf.fx-miss,.stampfx{animation:none} .stampfx{opacity:1}}
+.cf{position:relative;}
 .cf{border:1px solid var(--rule); border-radius:3px; padding:16px; background:var(--sheet)}
 .cf-top{display:flex; gap:14px; align-items:center}
 .cf-top img{width:84px; height:84px; object-fit:cover; border-radius:3px; border:1px solid var(--rule)}
@@ -153,6 +167,7 @@
       </details></aside>
     </section>
 
+    <div class="prog" id="prog" role="img" aria-label="수사 진척"><span>수사 진척</span><div class="bar"><i id="progBar"></i></div><em id="progWord"></em></div>
     <div class="sec-head"><h2>현장</h2><small>눌러서 들어가 살펴보세요</small></div>
     <div class="rooms" id="rooms"></div>
     <div class="sec-head"><h2>심문</h2><small>모은 것을 보여 줄 수 있어요</small></div>
@@ -270,6 +285,8 @@
   const JAR = {flag:'jarhint', give:'t_dolsoe2', hint:'뒷마당 장독대를 다시 살펴볼 만하다.',
     say:'"굽 있는 신 자국이라굽쇼? 저희 하인들은 다 짚신입니다요. ...아, 그러고 보니 오늘 새벽 장 뜨러 갔더니 큰 된장독 뚜껑이 비뚤게 덮여 있었습죠. 진흙 손자국 같은 게 묻어 있어서 이상하다 했는데, 바빠서 그냥 바로 덮어 놨습니다요."'};
   for(const p of PEOPLE) for(const k in p.show) if(p.show[k]==='JAR') p.show[k]=JAR;
+  for(const k of Object.keys(E)) if(E[k].junk) delete E[k];
+  for(const p of PLACES) for(const sp of p.spots) if(sp.take){ sp.take=sp.take.filter(i=>E[i]); if(!sp.take.length) delete sp.take; }
   // 세계관: 종로 전당포는 흑묵당, 주인은 마 노인
   const HM = s => typeof s==='string' ? s.replace(/종로 전당포(?! 흑묵당)/g,'종로 전당포 흑묵당') : s;
   E.i_debt.text='종로 전당포 흑묵당이 김 서생에게 보낸 독촉장. 끝에 붉은 매듭 모양 인장이 찍혀 있다. "오늘 해 지기 전까지 갚지 않으면 관아에 고하겠음."';
@@ -286,26 +303,6 @@
       '어젯밤 집 안팎을 오간 사람은 넷입니다. 사랑채에 묵는 먼 친척 김 서생, 머슴 돌쇠, 자개함 열쇠를 맡은 침모 끝순, 낮에 다녀간 방물장수 박씨. 박씨는 오늘 아침 외상값을 받으러 다시 와 있습니다. 대문은 해시 초에 잠겼고, 그 시각 마님은 대청에서 잔치 준비를 하느라 안방을 비웠습니다.'
     ],
     E, DEDS, PLACES, PEOPLE,
-    Q:[
-      {key:'q1', type:'who', title:'비녀를 훔친 사람은 누구인가?'},
-      {key:'q2', type:'ded', title:'자개함은 어떻게 열렸나?'},
-      {key:'q3', type:'ded', title:'범인이 어젯밤 안방에 다녀갔다는 증거는?'},
-      {key:'q4', type:'ded', title:'범인은 어떤 거짓말을 했나?'},
-      {key:'q5', type:'ded', title:'왜 훔쳤나?'},
-      {key:'q6', type:'item', title:'비녀는 지금 어디 있나?'}
-    ],
-    judge(S){
-      const q=S.q;
-      const r={who:q.q1==='kim', how:q.q2==='d_pry', where:['d_wax','d_shoe'].includes(q.q3), lie:q.q4==='d_lie', why:q.q5==='d_motive', pin:q.q6==='i_jade', paper:S.deds.includes('d_paper')};
-      const core=[r.how,r.where,r.lie,r.why].filter(Boolean).length;
-      let v;
-      if(!r.who) v={title:'오판', seal:'誤<br>判', lead:'엉뚱한 사람이 포도청에 끌려갔습니다. 그날 밤, 김 서생은 장독에서 비녀를 꺼내 종로 흑묵당으로 사라졌습니다.'};
-      else if(core===4 && r.pin && r.paper) v={title:'명탐정', seal:'名<br>探', lead:'김 서생은 비녀를 싼 종이와 찢긴 서책을 나란히 놓자 무릎을 꿇었습니다. 비녀는 마님 머리로 돌아갔고, 잔치는 예정대로 열립니다.'};
-      else if(core>=3 && r.pin) v={title:'해결', seal:'解<br>決', lead:'비녀를 되찾았고 김 서생도 결국 자백했습니다. 다만 몇 가지 근거가 빈약해 참판 어른이 고개를 갸웃하십니다.'};
-      else v={title:'반쯤 맞힘', seal:'未<br>結', lead:'범인은 맞혔지만 근거가 모자라 김 서생이 끝까지 버팁니다. '+(r.pin?'비녀를 찾은 것이 그나마 다행입니다.':'비녀의 행방도 묘연합니다.')};
-      v.rows=[[r.who,'범인'],[r.how,'수법: 은장도로 경첩을 뜯음'],[r.where,'안방에 다녀간 증거'],[r.lie,'거짓말'],[r.why,'동기'],[r.pin,'비녀 회수'],[r.paper,'비녀를 싼 종이의 주인']];
-      return v;
-    },
     truth:[
       '김 서생은 과거 공부를 핑계로 참판 댁에 얹혀살며 종로 전당포 흑묵당에 빚을 졌습니다. 갚을 날은 오늘이었지요. 어제 낮, 박씨가 마님께 비녀가 쌀 서른 섬 값이라고 하는 말을 옆에서 들었습니다.',
       '해시, 대문이 잠기고 마님이 대청으로 가자 김 서생은 불 꺼진 밀초를 품고 가죽신을 신은 채 사랑채 담을 넘었습니다. 기와가 깨지는 소리를 돌쇠가 들었지만, 장작더미 너머에서 등을 돌리고 도끼질하던 터라 고양이인 줄 알았지요. 초는 안방에 들어서서야 켰습니다. 열쇠가 없으니 은장도로 자개함 경첩 못을 비틀어 뽑았고, 그때 칼끝이 휘었습니다. 문지방 앞에는 밀초 촛농이 떨어졌습니다.',
@@ -352,7 +349,7 @@
     const im = m ? moodImg(p.id,m) : img(p.id);
     $('tPic').innerHTML = im ? '<img src="'+im+'" alt="'+p.name+' 초상" style="width:100%;border-radius:3px;border:1px solid var(--rule)">' : '<div class="portrait-ph">'+p.name.slice(0,1)+'</div>';
   }
-  const isClue = s => !!(s.give && s.give.length) || (s.take||[]).some(i=>!E[i].junk);
+  const isClue = s => !!(s.give && s.give.length) || (s.take||[]).some(i=>E[i]) || !!s.sets || !!s.after;
   const label = id => id.startsWith('d_') ? DEDS[id].name : (E[id].name || E[id].text);
   const short = s => s.length>22 ? s.slice(0,21)+'…' : s;
   function gain(ids){ const fresh=ids.filter(i=>!S.have.includes(i)); S.have.push(...fresh); return fresh; }
@@ -400,13 +397,28 @@
   $('lobbyBtn').addEventListener('click',()=>{ $('toast').hidden=true; C=null; sel=[]; $('combine').hidden=true; $('game').hidden=true; $('lobby').hidden=false; renderLobby(); scrollTo({top:0}); });
 
   // ---------- 사건 화면 ----------
+  const placeDone = p => p.spots.filter(isClue).every(s=>S.looked.includes(p.id+':'+s.id));
+  function progress(){
+    let tot=0, done=0;
+    for(const p of PLACES) for(const s of p.spots) if(isClue(s)){ tot++; if(S.looked.includes(p.id+':'+s.id)) done++; }
+    for(const p of PEOPLE){ tot++; if(S.talked.includes(p.id)) done++;
+      for(const [id,r] of Object.entries(p.show)) if(r && typeof r==='object' && r.give){ tot++; if(S.have.includes(r.give)) done++; } }
+    const need=new Set(CONFRONT[C.id].rounds.flatMap(r=>r.accept).filter(x=>DEDS[x]));
+    tot+=need.size; for(const d of need) if(S.deds.includes(d)) done++;
+    return tot? done/tot : 0;
+  }
+  function renderProgress(){
+    const f=progress(), w=f<.15?'이제 막 시작했다':f<.4?'실마리가 보인다':f<.7?'윤곽이 잡힌다':f<.95?'거의 다 왔다':'빈틈없이 살폈다';
+    $('progBar').style.width=Math.round(f*100)+'%'; $('progWord').textContent=w; $('prog').setAttribute('aria-label','수사 진척: '+w);
+  }
   function renderCards(){
+    renderProgress();
     $('rooms').innerHTML='';
     for(const p of PLACES){
       const im=img(p.id);
       const b=document.createElement('button'); b.className='card'; b.type='button'; b.id='c-'+p.id;
       b.innerHTML=(im?'<div class="pic" style="background-image:url('+im+')"></div>':'<div class="pic ph">그림 준비 중</div>')
-        +'<div class="cap"><span>'+p.name+'</span><small>'+(S.visited.includes(p.id)?'살펴봄':'')+'</small></div>';
+        +'<div class="cap"><span>'+p.name+(placeDone(p)?'<span class="badge soft">다 살핌</span>':'')+'</span><small>'+(placeDone(p)?'':S.visited.includes(p.id)?'살피는 중':'')+'</small></div>';
       b.addEventListener('click',()=>enterPlace(p));
       $('rooms').appendChild(b);
     }
@@ -425,17 +437,24 @@
   const hasNew = p => Object.keys(p.show).some(id => held(id) && freshShow(p,id));
   function ideas(){
     const out=[];
-    for(const [d,v] of Object.entries(DEDS)){ if(S.deds.includes(d)) continue;
+    const hid=CONFRONT[C.id].hidden||[];
+    for(const [d,v] of Object.entries(DEDS)){ if(S.deds.includes(d) || hid.includes(d)) continue;
       const pr=v.pairs.find(([a,b])=>held(a)&&held(b)); if(pr) out.push([d,pr[0],pr[1]]); }
     return out;
   }
+  const HINTS=3;
   function renderIdeas(){
-    const ids=ideas();
-    $('ideas').innerHTML = ids.length ? '<div class="ideas"><b>떠오르는 생각 '+ids.length+'</b>'+ids.map(([d,a,b])=>'<button class="btn small" type="button" data-idea="'+d+'">「'+short(label(a))+'」 ＋ 「'+short(label(b))+'」</button>').join('')+'</div>' : '';
+    const ids=ideas(), left=HINTS-(S.hints||0);
+    $('ideas').innerHTML = ids.length ? '<div class="ideas"><b>이어질 것 같은 게 있다</b><p>수첩과 소지품에서 두 가지를 골라 <b>맞춰보기</b>를 해 보세요.</p>'
+      +(left>0?'<button class="btn small" type="button" data-hint>막히면 힌트 쓰기 · 남은 '+left+'번</button>':'<p class="old">힌트를 다 썼다. 이제 스스로 맞춰 봐야 한다.</p>')+'</div>' : '';
   }
   $('ideas').addEventListener('click',e=>{
-    const b=e.target.closest('[data-idea]'); if(!b) return;
-    const d=b.dataset.idea; if(!S.deds.includes(d)){ S.deds.push(d); save(); toast('새 추리', tm(DEDS[d].text)); }
+    if(!e.target.closest('[data-hint]')) return;
+    const ids=ideas(); if(!ids.length || (S.hints||0)>=HINTS) return;
+    const need=new Set(CONFRONT[C.id].rounds.flatMap(r=>r.accept));
+    const [d,a,b]=ids.find(x=>need.has(x[0])) || ids[0];
+    S.hints=(S.hints||0)+1; S.deds.push(d); save();
+    toast('힌트: 「'+short(label(a))+'」 ＋ 「'+short(label(b))+'」', tm(DEDS[d].text));
     renderAll();
   });
   function renderDesk(){
@@ -543,22 +562,16 @@
     let give=[...(s.give||[])]; if(late) give.push(...s.after.give);
     let extra='';
     if(give.length){ const fresh=gain(give); extra = fresh.length ? '<p class="new">수첩에 적었다.</p>' : '<p class="old">이미 수첩에 적은 내용이다.</p>'; }
-    const got=gain((s.take||[]).filter(i=>!E[i].junk));
+    const got=gain((s.take||[]).filter(i=>E[i]));
     if(got.length){ lookId=got[got.length-1]; extra+='<p class="new">소지품에 넣었다: '+got.map(i=>E[i].name).join(', ')+'</p>'; }
     save(); renderAll();
     $('say').innerHTML='<p><b>'+s.label+'</b>'+tm(late ? s.after.text : s.text)+'</p>'+extra;
-  }
-  function takeHtml(s){
-    return (s.take||[]).map(i=>{ const has=S.have.includes(i);
-      return '<div class="take">'+icon(i)+'<span>'+E[i].name+'</span><button class="btn small'+(has?'':' primary')+'" data-take="'+i+'">'+(has?'소지품에서 빼기':'소지품에 넣기')+'</button></div>'; }).join('');
   }
   function toggleItem(i){
     if(S.have.includes(i)){ S.have=S.have.filter(x=>x!==i); sel=sel.filter(x=>x!==i); if(lookId===i) lookId=null; toast('뺐다','「'+E[i].name+'」을(를) 제자리에 두었다.', true); }
     else { S.have.push(i); lookId=i; toast('챙겼다','「'+E[i].name+'」을(를) 소지품에 넣었다.'); }
     save(); renderAll();
-    if(curSpot && $('takes')) $('takes').innerHTML=takeHtml(curSpot);
   }
-  $('say').addEventListener('click',e=>{ const b=e.target.closest('[data-take]'); if(b) toggleItem(b.dataset.take); });
   function closeScene(){ $('scene').hidden=true; document.body.style.overflow=''; cur=null; if(retFocus) retFocus.focus({preventScroll:true}); }
   $('exitBtn').addEventListener('click',closeScene);
   addEventListener('resize',fit);
@@ -613,6 +626,7 @@
       el.appendChild(b);
     }
   }
+  let fx=null;
   function renderAccuse(){
     const cf=CONFRONT[C.id];
     if(!S.cf){
@@ -631,7 +645,9 @@
       +'<p class="cf-say">'+tm(r.say)+'</p><p class="hint">이 말을 무너뜨릴 것을 내미세요.</p>'
       +(S.deds.length?'<h4>추리</h4><div class="chips">'+S.deds.map(chip).join('')+'</div>':'')
       +(its.length?'<h4>소지품</h4><div class="chips">'+its.map(chip).join('')+'</div>':'')
-      +(nts.length?'<h4>수첩</h4><div class="chips">'+nts.map(chip).join('')+'</div>':'')+'</div>';
+      +(nts.length?'<details class="more"><summary>수첩 더 보기</summary><div class="chips">'+nts.map(chip).join('')+'</div></details>':'')
+      +(fx==='hit'?'<div class="stampfx" aria-hidden="true">이 증거를<br>보시오!</div>':'')+'</div>';
+    if(fx){ const el=$('qs').querySelector('.cf'); el.classList.add(fx==='hit'?'fx-hit':'fx-miss'); fx=null; }
     $('submitBtn').hidden=true;
   }
   function finishCase(){
@@ -642,10 +658,10 @@
     const b=e.target.closest('[data-cf]'); if(!b || !S.cf) return;
     const cf=CONFRONT[C.id], r=cf.rounds[S.cf.round];
     if(r.accept.includes(b.dataset.cf)){
-      S.cf.cleared++; S.cf.round++; S.cf.last=r.ok; S.cf.bad=false;
-      if(S.cf.round>=cf.rounds.length){ save(); toast('대질 끝', tm(r.ok)); finishCase(); return; }
+      S.cf.cleared++; S.cf.round++; S.cf.last=r.ok; S.cf.bad=false; fx='hit';
+      if(S.cf.round>=cf.rounds.length){ save(); S.cf.round--; renderAccuse(); S.cf.round++; save(); setTimeout(()=>{ toast('대질 끝', tm(r.ok)); finishCase(); }, 1100); return; }
     } else {
-      S.cf.miss++; S.cf.bad=true; S.cf.last=cf.wrong+' 신용이 하나 줄었다.';
+      S.cf.miss++; S.cf.bad=true; S.cf.last=cf.wrong+' 신용이 하나 줄었다.'; fx='miss';
       if(S.cf.miss>=HEARTS){ save(); toast('대질 실패', '신용을 모두 잃었다. 범인이 버티기 시작한다.', true); finishCase(); return; }
     }
     save(); renderAccuse(); $('accuse').scrollIntoView({behavior:'smooth', block:'start'});
